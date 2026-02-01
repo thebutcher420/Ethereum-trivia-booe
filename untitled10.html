@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ethereum Trivia</title>
+<style>
+body {
+  margin: 0;
+  background: #1a0f3b;
+  font-family: "Georgia", serif;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 20px;
+  min-height: 100vh;
+}
+#book-container {
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+}
+#book {
+  position: relative;
+  perspective: 1000px;
+}
+.page {
+  background: #f5f0e1;
+  color: #1a0f3b;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  padding: 20px;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transition: transform 0.7s ease-in-out;
+  min-height: 300px;
+  position: absolute;
+  width: 100%;
+  backface-visibility: hidden;
+}
+.page h3 { margin-top:0; color: #b8860b; }
+.page button {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  background: #fff;
+  color: #1a0f3b;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.page button:hover { background: #e6e1d9; }
+.page button.correct { background: #fbe08b; color: #b8860b; box-shadow: 0 0 8px gold; border-color: #b8860b; }
+.page button.wrong { background: #f28c8c; color: #800000; border-color: #800000; }
+#lore { font-size: 14px; color: #444; margin-top: 12px; min-height: 50px; }
+#verse-count { font-size: 14px; color: #b8860b; text-align:right; margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div id="book-container">
+  <div id="book"></div>
+</div>
+
+<script>
+(function(){
+
+// Shuffle array helper
+function shuffleArray(arr){
+  for(let i = arr.length-1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Questions with correct answer text
+const questions = [
+  {q:"Who authored Ethereum's original whitepaper?", options:["Vitalik Buterin","Satoshi Nakamoto","Gavin Wood","Nick Szabo"], answer:"Vitalik Buterin", lore:"Vitalik Buterin outlined Ethereum's vision in 2013."},
+  {q:"What does EVM stand for?", options:["Ethereum Virtual Machine","Electronic Value Module","Ether Verification Method","Encrypted Virtual Memory"], answer:"Ethereum Virtual Machine", lore:"The EVM executes smart contracts across the network."},
+  {q:"Which event moved Ethereum from Proof of Work to Proof of Stake?", options:["The Merge","The Burn","The Forkening","The Halving"], answer:"The Merge", lore:"The Merge shifted consensus to Proof of Stake, saving energy."},
+  {q:"Which Ethereum upgrade introduced base fee burning?", options:["EIP-1559","The Merge","The DAO Fork","London Upgrade"], answer:"EIP-1559", lore:"EIP-1559 burns base fees to reduce ETH inflation."},
+  {q:"Which smart contract language is most commonly used on Ethereum?", options:["Solidity","Vyper","Rust","Go"], answer:"Solidity", lore:"Solidity is Ethereum’s primary smart contract language."},
+  {q:"What is a 'nonce' in Ethereum?", options:["Transaction counter for accounts","Random number generator","Block timestamp","Gas limit per block"], answer:"Transaction counter for accounts", lore:"A nonce counts transactions to prevent replay attacks."},
+  {q:"Who co-founded Ethereum and wrote the first EVM specification?", options:["Gavin Wood","Satoshi Nakamoto","Nick Szabo","Vitalik Buterin"], answer:"Gavin Wood", lore:"Gavin Wood co-founded Ethereum and wrote the first EVM specification."},
+  {q:"What is a gas fee?", options:["Payment for computation","Mining reward","Block reward","Ether locked in smart contracts"], answer:"Payment for computation", lore:"Gas fees pay validators for processing transactions and contracts."},
+  {q:"Which layer helps scale Ethereum transactions?", options:["Layer 2","Layer 3","Layer 1","Consensus Layer"], answer:"Layer 2", lore:"Layer 2 solutions like rollups increase transaction throughput."},
+  {q:"What is a smart contract?", options:["Self-executing code on the blockchain","A physical contract","A legal agreement","An ERC-20 token"], answer:"Self-executing code on the blockchain", lore:"Smart contracts automatically execute instructions when conditions are met."},
+  {q:"What was 'The DAO'?", options:["First major Ethereum decentralized organization","A DeFi protocol","Ethereum fork","Consensus algorithm"], answer:"First major Ethereum decentralized organization", lore:"The DAO was an early decentralized venture fund that led to a major Ethereum fork."},
+  {q:"What does ERC-20 define?", options:["Token standard on Ethereum","A mining algorithm","A wallet type","Gas limit standard"], answer:"Token standard on Ethereum", lore:"ERC-20 standardizes fungible tokens on Ethereum."},
+  {q:"What is an ERC-721 token?", options:["Non-fungible token","Fungible token","Stablecoin","DAO share"], answer:"Non-fungible token", lore:"ERC-721 defines unique digital assets like NFTs."},
+  {q:"Which year did Ethereum mainnet launch?", options:["2015","2013","2017","2014"], answer:"2015", lore:"Ethereum's mainnet launched in July 2015."},
+  {q:"What is 'staking' in Ethereum?", options:["Locking ETH to secure the network","Mining blocks","Buying tokens","Paying gas"], answer:"Locking ETH to secure the network", lore:"Validators stake ETH to participate in consensus and earn rewards."},
+  {q:"Which Ethereum upgrade focused on security and gas improvements?", options:["London","Istanbul","Byzantium","Constantinople"], answer:"London", lore:"The London upgrade introduced EIP-1559 and gas optimizations."},
+  {q:"What is an Ethereum 'address'?", options:["Unique identifier for accounts","Email of wallet owner","Private key","Smart contract ID"], answer:"Unique identifier for accounts", lore:"Ethereum addresses are unique identifiers derived from a public key."},
+  {q:"What is 'Web3'?", options:["Decentralized internet powered by blockchains","A browser version","A mining software","A DeFi token"], answer:"Decentralized internet powered by blockchains", lore:"Web3 represents a decentralized web where users own data and value."},
+  {q:"What is a 'rollup'?", options:["Layer 2 aggregation of transactions","Ethereum miner","NFT standard","Wallet type"], answer:"Layer 2 aggregation of transactions", lore:"Rollups bundle multiple transactions to increase throughput."},
+  {q:"What does 'DeFi' stand for?", options:["Decentralized Finance","Digital Ethereum Fund","Distributed File Index","Deployed Finance"], answer:"Decentralized Finance", lore:"DeFi refers to financial apps built on blockchain without intermediaries."},
+  {q:"What is 'sharding'?", options:["Splitting Ethereum state to improve scalability","Token airdrop","Validator selection method","Consensus algorithm"], answer:"Splitting Ethereum state to improve scalability", lore:"Sharding divides Ethereum’s network into pieces for parallel processing."},
+  {q:"What is a 'validator'?", options:["Node that stakes ETH and proposes blocks","Miner","Smart contract","NFT holder"], answer:"Node that stakes ETH and proposes blocks", lore:"Validators maintain Ethereum’s PoS blockchain by proposing and attesting blocks."},
+  {q:"Which language is Vyper?", options:["Ethereum smart contract language","Bitcoin scripting","Python library","Frontend language"], answer:"Ethereum smart contract language", lore:"Vyper is Python-inspired for writing Ethereum contracts."},
+  {q:"What is a 'Genesis Block'?", options:["First block of Ethereum","Last block mined","Block with highest gas","Block with DAO fork"], answer:"First block of Ethereum", lore:"The Genesis Block is Ethereum’s very first block."},
+  {q:"What is an 'account' in Ethereum?", options:["A wallet that can send transactions or hold smart contracts","A bank account","A miner","A token type"], answer:"A wallet that can send transactions or hold smart contracts", lore:"Accounts can be externally owned or contract-based."},
+  {q:"What is an 'immutable ledger'?", options:["Blockchain that cannot be altered","Smart contract","Ethereum wallet","Gas fee"], answer:"Blockchain that cannot be altered", lore:"Ethereum’s ledger records all transactions permanently."},
+  {q:"What does 'gas limit' mean?", options:["Max computation allowed in a transaction","Fee per transaction","Number of blocks mined","Token cap"], answer:"Max computation allowed in a transaction", lore:"Gas limit sets the maximum computational work a transaction can use."},
+  {q:"What is a 'hard fork'?", options:["Incompatible blockchain upgrade","Token burn","Validator reward","Wallet type"], answer:"Incompatible blockchain upgrade", lore:"A hard fork creates a new chain version that may not be compatible with older versions."},
+  {q:"Which cryptographic algorithm secures Ethereum addresses?", options:["Keccak-256","SHA-1","MD5","RSA"], answer:"Keccak-256", lore:"Ethereum uses Keccak-256 to hash public keys into addresses."}
+];
+
+let index = 0;
+const book = document.getElementById("book");
+
+function createPage(q){
+  const page = document.createElement("div");
+  page.classList.add("page");
+
+  // shuffle options so correct answer moves around
+  const shuffledOptions = shuffleArray([...q.options]);
+
+  page.innerHTML = `
+    <div id="verse-count">Verse ${index+1} / ${questions.length}</div>
+    <h3>📖 ${q.q}</h3>
+    ${shuffledOptions.map(o=>`<button data-answer="${o}">${o}</button>`).join('')}
+    <div id="lore"></div>
+  `;
+  page.style.transform = "rotateY(-180deg)";
+  return page;
+}
+
+function showPage(){
+  if(index >= questions.length){
+    const finalPage = document.createElement("div");
+    finalPage.classList.add("page");
+    finalPage.style.transform = "rotateY(-180deg)";
+    finalPage.innerHTML = `
+      <div id="verse-count">The End</div>
+      <h3>📜 Reflections from the Ledger</h3>
+      <div id="lore">
+        📜 And so the ledger stretches onward, infinite yet ever precise. Each transaction, a whisper in the grand tapestry, each block a stepping stone across the river of ether. Those who seek knowledge here find only a shadow of its true expanse, for Ethereum is not merely code, but a world ever unfolding, a silent scribe of decentralized dreams. Remember its mysteries, for the chain never sleeps, and the stories of its ether flow eternally.
+      </div>
+    `;
+    book.appendChild(finalPage);
+    setTimeout(()=>{ finalPage.style.transform = "rotateY(0deg)"; },50);
+    return;
+  }
+
+  const q = questions[index];
+  const newPage = createPage(q);
+  book.appendChild(newPage);
+  setTimeout(()=>{ newPage.style.transform = "rotateY(0deg)"; },50);
+
+  newPage.querySelectorAll("button").forEach(b=>{
+    b.onclick = ()=>{
+      const selectedAnswer = b.dataset.answer;
+      const loreEl = newPage.querySelector("#lore");
+
+      newPage.querySelectorAll("button").forEach(btn=>{
+        btn.disabled = true;
+        if(btn.dataset.answer === q.answer) btn.classList.add("correct");
+        else if(btn.dataset.answer === selectedAnswer) btn.classList.add("wrong");
+      });
+
+      if(selectedAnswer === q.answer){
+        loreEl.textContent = "📖 The ledger confirms your choice.\n" + q.lore;
+      } else {
+        loreEl.textContent = "📜 Alas, this is not the path chosen.\n" + q.lore;
+      }
+
+      setTimeout(()=>{
+        newPage.style.transform = "rotateY(180deg)";
+        index++;
+        showPage();
+        setTimeout(()=>book.removeChild(newPage),700);
+      },3000); // 3-second flip delay
+    };
+  });
+}
+
+showPage();
+})();
+</script>
+</body>
+</html>
